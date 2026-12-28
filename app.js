@@ -163,6 +163,22 @@ function play(kind, start = false) {
   $('stage').replaceChildren(f);      // a new frame each time keeps browser Back clean
   for (const b of $('ranges').children) b.setAttribute('aria-pressed', b.dataset.kind === kind);
 }
+let mapOn = store.get('map', false);
+function drawMap() {
+  $('toggleMap').setAttribute('aria-pressed', mapOn);
+  $('map').hidden = !mapOn;
+  $('map').replaceChildren();
+  if (!mapOn) return;
+  const { latitude: lat, longitude: lng } = current.cam.location;
+  const dy = 1.5, dx = dy * 1.4 / Math.max(0.2, Math.cos(lat * Math.PI / 180));   // roughly 330 km high
+  const f = document.createElement('iframe');
+  f.title = 'Map of the webcam location';
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
+  f.src = 'https://www.openstreetmap.org/export/embed.html?' + new URLSearchParams({
+    bbox: [lng - dx, Math.max(-85, lat - dy), lng + dx, Math.min(85, lat + dy)].map(n => n.toFixed(4)).join(), layer: 'mapnik', marker: `${lat},${lng}`
+  });
+  $('map').append(f);
+}
 async function open(c, list) {
   current = { cam: c, list };
   const { latitude: lat, longitude: lng } = c.location, d = $('detail');
@@ -173,6 +189,7 @@ async function open(c, list) {
   $('ranges').replaceChildren(...[['live','Live'],['day','Day'],['month','Month'],['year','Year'],['lifetime','All time']]
     .filter(([k]) => windyUrl(c.player?.[k])).map(([k, label]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.kind = k; b.onclick = () => play(k); return b; }));
   play('day');
+  drawMap();
   const i = list.indexOf(c);
   $('prev').disabled = i < 1; $('next').disabled = i >= list.length - 1;
   const l = c.location;
@@ -202,12 +219,13 @@ $('save').onclick = () => {
 };
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
+$('toggleMap').onclick = () => { mapOn = !mapOn; store.set('map', mapOn); drawMap(); };
 $('close').onclick = () => history.back();
 $('detail').addEventListener('cancel', e => { e.preventDefault(); history.back(); });
 addEventListener('popstate', () => {
   $('panel').close();
   if (!$('detail').open) return;
-  $('detail').close(); $('stage').replaceChildren(); current = null;
+  $('detail').close(); $('stage').replaceChildren(); $('map').replaceChildren(); current = null;
   if (jump || savedView) { jump = false; restart(); } else check();
 });
 addEventListener('keydown', e => {
@@ -218,6 +236,7 @@ addEventListener('keydown', e => {
   if (e.key === ' ') { e.preventDefault(); if (!e.repeat && current.kind !== 'live') play(current.kind, true); }
   if (e.key === 'ArrowLeft') step(-1);
   if (e.key === 'ArrowRight') step(1);
+  if (e.key.toLowerCase() === 'q' && !e.repeat) history.back();
   if (e.key.toLowerCase() === 'm' && !e.repeat) $('apple').click();
 });
 // Keeps Space from also pressing whichever button has the focus.
@@ -230,7 +249,7 @@ $('keyForm').onsubmit = e => {
   key = $('key').value.trim(); store.set('key', key);
   $('panel').close(); restart();
 };
-// Tapping the player moves the keyboard into Windy's frame, where shortcuts are lost. Take it back.
+// Tapping the player or map moves the keyboard into that frame, where shortcuts are lost. Take it back.
 addEventListener('blur', () => setTimeout(() => {
   if (current && document.activeElement?.tagName === 'IFRAME') { document.activeElement.blur(); window.focus(); }
 }, 300));
