@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Only this site's own script and style may run; data may only go to Windy's API and the map server. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src https://*.windy.com data: blob:; frame-src https://*.windy.com; connect-src https://api.windy.com https://tiles.openfreemap.org; base-uri 'none'; form-action 'none'">
+<!-- Only this site's own script and style may run; data may only go to Windy's API, the map server, Wikipedia and Wikivoyage. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src https://*.windy.com https://*.wikimedia.org data: blob:; frame-src https://*.windy.com; connect-src https://api.windy.com https://tiles.openfreemap.org https://en.wikipedia.org https://en.wikivoyage.org; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Webcams">
 <meta name="theme-color" content="#14181a">
 <title>Webcam Explorer</title>
-<link rel="stylesheet" href="style.css?v=823cf30f">
+<link rel="stylesheet" href="style.css?v=c3a28ef9">
 </head>
 <body>
 <header>
@@ -26,7 +26,7 @@
     <option value="">All scenery</option><option value="mountain">Mountains</option><option value="beach">Beaches</option><option value="coast">Coast</option><option value="lake">Lakes</option><option value="river">Rivers</option><option value="forest">Forests</option><option value="landscape">Landscapes</option><option value="port">Harbours</option><option value="village">Villages</option><option value="city">Cities</option>
   </select>
   <span class="seg" role="group" aria-label="View">
-    <button class="icon" data-time="daylight" aria-label="Daylight images" title="Daylight images"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button><button class="icon" data-time="current" aria-label="Images from right now" title="Images from right now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></button><button class="icon" id="showSaved" aria-pressed="false" aria-label="Saved webcams" title="Saved webcams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17L12 16.2 6.5 20.5z"/></svg></button>
+    <button class="icon" data-time="daylight" aria-label="Daylight images" title="Daylight images"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button><button class="icon" data-time="current" aria-label="Images from right now" title="Images from right now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></button><button class="icon" id="showSaved" aria-pressed="false" aria-label="Saved webcams" title="Saved webcams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17L12 16.2 6.5 20.5z"/></svg></button><button class="icon" id="showDest" aria-pressed="false" aria-label="My destinations" title="My destinations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21.5V3.5M6 4.5h12.5l-3 4.25 3 4.25H6"/></svg></button>
   </span>
   <span class="gap"></span>
   <button class="icon openPanel" aria-label="Settings and shortcuts" title="Settings and shortcuts" aria-keyshortcuts="?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2L10.4 2.3L13.6 2.3L13.8 5.2L15.5 5.9L17.7 4.0L20.0 6.3L18.1 8.5L18.8 10.2L21.7 10.4L21.7 13.6L18.8 13.8L18.1 15.5L20.0 17.7L17.7 20.0L15.5 18.1L13.8 18.8L13.6 21.7L10.4 21.7L10.2 18.8L8.5 18.1L6.3 20.0L4.0 17.7L5.9 15.5L5.2 13.8L2.3 13.6L2.3 10.4L5.2 10.2L5.9 8.5L4.0 6.3L6.3 4.0L8.5 5.9z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -46,6 +46,10 @@
       <button id="save" aria-keyshortcuts="S"></button>
       <a class="btn" id="windy" target="_blank" rel="noopener">View on Windy</a>
     </div>
+    <h3>Explore the area</h3>
+    <div class="row" id="ideas"></div>
+    <div id="sightsBox" hidden><h4>Well-known places nearby</h4><div id="sights"></div><p class="source">From Wikipedia</p></div>
+    <div id="decide"><div><h3>Would you like to go there?</h3><p id="destInfo"></p></div><button class="primary" id="dest" aria-keyshortcuts="D"></button></div>
     <h3>Webcams within 50 km</h3><div id="near"></div><p id="nearStatus"></p>
   </div>
 </dialog>
@@ -68,6 +72,7 @@
     <dt><kbd>Space</kbd></dt><dd>Play the history from the start</dd>
     <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Previous or next webcam</dd>
     <dt><kbd>S</kbd></dt><dd>Save the webcam, or remove it from saved</dd>
+    <dt><kbd>D</kbd></dt><dd>Add to my destinations, or remove it</dd>
     <dt><kbd>L</kbd></dt><dd>Show or hide the mini map</dd>
     <dt><kbd>M</kbd></dt><dd>Open in Apple Maps</dd>
     <dt><kbd>Q</kbd></dt><dd>Back to the overview</dd>
@@ -81,6 +86,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=0dd8902c"></script>
+<script src="app.js?v=44a71480"></script>
 </body>
 </html>

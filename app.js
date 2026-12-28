@@ -7,13 +7,15 @@ const store = {
 const SCENIC = ['mountain','beach','coast','lake','river','forest','landscape'];
 const CONTINENTS = ['AF','AS','EU','NA','OC','SA'];
 const DULL = ['traffic','indoor'];  // road and indoor cameras are left out
+const UNSIGHTLY = /\b(airport|heliport|railway|railroad|station|stadium|championships?|competition|event|company|school|politic\w*|constituency|electorate|road|highway|motorway)\b|^(canton|district|county|province|state) /i;   // rarely a reason to travel
 const MAX_OFFSET = 1000;      // free tier limit
 const INCLUDE = 'categories,images,location,player,urls';
 
 let key = store.get('key', ''), time = store.get('time', 'daylight');
 let saved = store.get('saved', []);           // webcam ids, newest first
-let cams = [], seen = new Set(), run = 0, busy = false, done = false, savedView = false, current = null;
+let cams = [], seen = new Set(), run = 0, busy = false, done = false, savedView = '', current = null;   // savedView: '', 'saved' or 'dest'
 const totals = new Map();
+let dests = store.get('destinations', []);    // { id, name, lat, lng }, newest first
 let where = store.get('where', { continent: '', country: '', region: '' });
 let nearest = true;       // Windy lists webcams around a pin by distance; Shuffle mixes them
 let geo = null, pages = null, jump = false;
@@ -69,13 +71,14 @@ async function more() {
   try {
     let batch;
     if (savedView) {
-      const parts = [];
-      for (let i = 0; i < saved.length; i += 50) parts.push(api('/webcams', { webcamIds: saved.slice(i, i + 50).join(), limit: 50, include: INCLUDE }));
-      batch = (await Promise.all(parts)).flatMap(r => r.webcams).sort((a, b) => saved.indexOf(a.webcamId) - saved.indexOf(b.webcamId));
+      const ids = savedView === 'dest' ? dests.map(d => d.id) : saved, parts = [];
+      for (let i = 0; i < ids.length; i += 50) parts.push(api('/webcams', { webcamIds: ids.slice(i, i + 50).join(), limit: 50, include: INCLUDE }));
+      batch = (await Promise.all(parts)).flatMap(r => r.webcams).sort((a, b) => ids.indexOf(a.webcamId) - ids.indexOf(b.webcamId));
       if (mine !== run) return;
       done = true;
-      const lost = saved.length - batch.length;
-      say(!saved.length ? 'Nothing saved yet. Open a webcam and choose Save.' : lost ? `${lost} saved webcam(s) could not be loaded.` : '');
+      const lost = ids.filter(id => !batch.some(c => c.webcamId === id));
+      if (savedView === 'dest') say(!ids.length ? 'No destinations yet. Open a webcam and choose "Add to my destinations".' : lost.length ? 'No webcam available any more for: ' + dests.filter(d => lost.includes(d.id)).map(d => d.name).join('; ') : '');
+      else say(!ids.length ? 'Nothing saved yet. Open a webcam and choose Save.' : lost.length ? `${lost.length} saved webcam(s) could not be loaded.` : '');
     } else if (where.country || where.pin) {
       batch = await local();
       if (!where.pin || !nearest) mix(batch);
@@ -87,7 +90,7 @@ async function more() {
       if (!ok.length) throw got[0].reason;
       batch = mix(ok.flatMap(r => r.value));
     }
-    const add = batch.filter(c => c.status !== 'inactive' && (savedView || !c.categories?.some(x => DULL.includes(x.id))) && c.images && c.location && !seen.has(c.webcamId) && seen.add(c.webcamId));
+    const add = batch.filter(c => (savedView || (c.status !== 'inactive' && !c.categories?.some(x => DULL.includes(x.id)))) && c.images && c.location && !seen.has(c.webcamId) && seen.add(c.webcamId));
     cams.push(...add); $('grid').append(...add.map(c => card(c, cams)));
     if (!savedView) {
       empty = add.length ? 0 : empty + 1;
@@ -108,7 +111,8 @@ function check() { if (!$('detail').open && $('status').getBoundingClientRect().
 function restart() {
   run++; busy = done = false; empty = 0; pages = null; cams = []; seen = new Set();
   $('grid').replaceChildren(); scrollTo(0, 0);
-  $('showSaved').setAttribute('aria-pressed', savedView);
+  $('showSaved').setAttribute('aria-pressed', savedView === 'saved');
+  $('showDest').setAttribute('aria-pressed', savedView === 'dest');
   if (!key) return say('Add your free Windy API key to start.', () => { openPanel(); $('key').focus(); }, 'Add key');
   loadGeo();
   more();
@@ -133,7 +137,7 @@ function drawWhere() {
   $('region').value = where.region;
   $('region').hidden = !list.length;
 }
-function setWhere(w) { where = { continent: '', country: '', region: '', pin: null, ...w }; store.set('where', where); savedView = false; nearest = true; drawWhere(); }
+function setWhere(w) { where = { continent: '', country: '', region: '', pin: null, ...w }; store.set('where', where); savedView = ''; nearest = true; drawWhere(); }
 function say(text, action, label = 'Try again') {
   $('status').textContent = text;
   if (action) { const b = document.createElement('button'); b.textContent = label; b.onclick = action; $('status').append(b); }
@@ -280,7 +284,7 @@ async function open(c, list) {
     $(id).hidden = !name || !code || !l.country_code; $(id).textContent = 'Explore ' + name;
     $(id).onclick = () => { setWhere(w); jump = true; history.back(); };
   }
-  drawSave();
+  drawSave(); drawDest(); drawIdeas(c);
   if (!d.open) { d.showModal(); history.pushState({ cam: 1 }, ''); }
   d.scrollTop = 0;
   $('near').replaceChildren(); $('nearStatus').textContent = 'Loading…';
@@ -293,16 +297,77 @@ async function open(c, list) {
   } catch { if (current?.cam === c) $('nearStatus').textContent = 'Nearby webcams could not be loaded.'; }
 }
 function step(n) { const { cam, list } = current, c = list[list.indexOf(cam) + n]; if (c) open(c, list); }
+function drawDest() {
+  const on = dests.some(d => d.id === current.cam.webcamId);
+  $('dest').textContent = on ? 'Remove from my destinations' : 'Add to my destinations';
+  $('dest').classList.toggle('primary', !on);
+  $('destInfo').textContent = on ? 'This place is one of your destinations.' : 'Keep it as a travel destination. You find the list under the flag in the overview.';
+}
+
+// Ideas for the area around a webcam: Apple Maps searches, a travel guide and well-known places.
+function wiki(host, lat, lng, km, params) {
+  return fetch(`https://${host}/w/api.php?` + new URLSearchParams({
+    action: 'query', format: 'json', formatversion: 2, origin: '*', maxage: 86400, generator: 'search', gsrsearch: `nearcoord:${km}km,${lat.toFixed(3)},${lng.toFixed(3)}`, ...params
+  })).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(r => (r.query?.pages || []).sort((a, b) => a.index - b.index));
+}
+const wikiPage = (host, title) => `https://${host}/wiki/` + encodeURIComponent(title.replace(/ /g, '_'));
+function distance(a, b) {
+  const r = Math.PI / 180, s = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(s));
+}
+function outLink(text, href) {
+  const a = document.createElement('a'); a.className = 'btn'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text; a.href = href; return a;
+}
+let ideasTimer, ideasWatch;
+function drawIdeas(c) {
+  const at = { lat: c.location.latitude, lng: c.location.longitude }, near = `${at.lat},${at.lng}`;
+  const maps = q => 'https://maps.apple.com/?' + new URLSearchParams(q);
+  $('ideas').replaceChildren(...[['Sights', 'tourist attraction'], ['Hikes', 'hiking trail'], ['Places to stay', 'hotel'], ['Restaurants', 'restaurant']].map(([t, q]) => outLink(t, maps({ q, sll: near, z: 12 }))), outLink('Directions', maps({ daddr: near })));
+  $('sights').replaceChildren(); $('sightsBox').hidden = true;
+  // Wikipedia is only asked once this section has been on screen for a moment.
+  clearTimeout(ideasTimer); ideasWatch?.disconnect();
+  const load = async () => {
+    const here = () => current?.cam === c;
+    wiki('en.wikivoyage.org', at.lat, at.lng, 40, { gsrlimit: 10, prop: 'coordinates', colimit: 10 }).then(p => {
+      const best = p.filter(x => x.coordinates?.[0]).map(x => ({ t: x.title, km: distance(at, { lat: x.coordinates[0].lat, lng: x.coordinates[0].lon }) })).sort((a, b) => a.km - b.km)[0];
+      if (best && here()) $('ideas').prepend(outLink('Travel guide: ' + best.t, wikiPage('en.wikivoyage.org', best.t)));
+    }).catch(() => {});
+    try {
+      const pages = await wiki('en.wikipedia.org', at.lat, at.lng, 25, { gsrlimit: 20, gsrqiprofile: 'popular_inclinks', prop: 'pageimages|description|coordinates', piprop: 'thumbnail', pithumbsize: 330, pilimit: 20, colimit: 20 });
+      if (!here()) return;
+      const list = pages.filter(x => x.coordinates?.[0] && /^https:\/\/[a-z]+\.wikimedia\.org\//.test(x.thumbnail?.source) && !UNSIGHTLY.test(x.description || '')).slice(0, 8);
+      $('sights').append(...list.map(x => {
+        const a = outLink('', wikiPage('en.wikipedia.org', x.title)), img = new Image(), cap = document.createElement('div'), t = document.createElement('b'), d = document.createElement('span');
+        a.className = 'card'; cap.className = 'cap'; img.alt = ''; img.loading = 'lazy'; img.src = x.thumbnail.source;
+        t.textContent = x.title;
+        d.textContent = [Math.round(distance(at, { lat: x.coordinates[0].lat, lng: x.coordinates[0].lon })) + ' km', x.description].filter(Boolean).join(', ');
+        cap.append(t, d); a.append(img, cap); return a;
+      }));
+      $('sightsBox').hidden = !list.length;
+    } catch {}
+  };
+  ideasWatch = new IntersectionObserver(es => {
+    clearTimeout(ideasTimer);
+    if (es.at(-1).isIntersecting) ideasTimer = setTimeout(() => { ideasWatch.disconnect(); if (current?.cam === c) load(); }, 600);
+  });
+  ideasWatch.observe($('ideas'));
+}
 function drawSave() { $('save').textContent = saved.includes(current.cam.webcamId) ? 'Remove from saved' : 'Save'; }
 
 let noteTimer;
 function clearNote() { $('note').textContent = ''; }
+function showNote(text) { $('note').textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(clearNote, 1800); }
+$('dest').onclick = () => {
+  const { webcamId: id, title, location: l } = current.cam, had = dests.some(d => d.id === id);
+  dests = had ? dests.filter(d => d.id !== id) : [{ id, name: title, lat: l.latitude, lng: l.longitude }, ...dests];
+  store.set('destinations', dests); drawDest();
+  showNote(had ? 'Removed from my destinations' : 'Added to my destinations');
+};
 $('save').onclick = () => {
   const id = current.cam.webcamId;
   saved = saved.includes(id) ? saved.filter(x => x !== id) : [id, ...saved];
   store.set('saved', saved); drawSave();
-  $('note').textContent = saved.includes(id) ? 'Saved' : 'Removed from saved';
-  clearTimeout(noteTimer); noteTimer = setTimeout(clearNote, 1800);
+  showNote(saved.includes(id) ? 'Saved' : 'Removed from saved');
 };
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
@@ -325,6 +390,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') step(1);
   if (e.key.toLowerCase() === 'q' && !e.repeat) history.back();
   if (e.key.toLowerCase() === 's' && !e.repeat) $('save').click();
+  if (e.key.toLowerCase() === 'd' && !e.repeat) $('dest').click();
   if (e.key.toLowerCase() === 'l' && !e.repeat) $('toggleMap').click();
   if (e.key.toLowerCase() === 'm' && !e.repeat) $('apple').click();
 });
@@ -345,10 +411,11 @@ addEventListener('blur', () => setTimeout(() => {
 addEventListener('scroll', check, { passive: true });
 addEventListener('resize', check);
 
-$('shuffle').onclick = () => { savedView = false; nearest = false; restart(); };
-$('showSaved').onclick = () => { savedView = !savedView; restart(); };
+$('shuffle').onclick = () => { savedView = ''; nearest = false; restart(); };
+$('showSaved').onclick = () => { savedView = savedView === 'saved' ? '' : 'saved'; restart(); };
+$('showDest').onclick = () => { savedView = savedView === 'dest' ? '' : 'dest'; restart(); };
 $('category').value = store.get('category', '');
-$('category').onchange = () => { store.set('category', $('category').value); savedView = false; restart(); };
+$('category').onchange = () => { store.set('category', $('category').value); savedView = ''; restart(); };
 $('where').onchange = () => { const v = $('where').value; setWhere(v.startsWith('n:') ? { country: v.slice(2) } : { continent: v }); restart(); };
 $('region').onchange = () => { setWhere({ country: where.country, region: $('region').value }); restart(); };
 const times = document.querySelectorAll('[data-time]');
