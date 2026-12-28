@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Webcams">
 <meta name="theme-color" content="#14181a">
 <title>Webcam Explorer</title>
-<link rel="stylesheet" href="style.css?v=9d3f6fc3">
+<link rel="stylesheet" href="style.css?v=823cf30f">
 </head>
 <body>
 <header>
@@ -21,6 +21,7 @@
     <optgroup label="Countries" id="countries"></optgroup>
   </select>
   <select id="region" aria-label="Region" hidden></select>
+  <button class="icon" id="openPicker" aria-pressed="false" aria-label="Choose a place on the map" title="Choose a place on the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5zM9 4v13.5M15 6.5V20"/></svg></button>
   <select id="category" aria-label="Scenery">
     <option value="">All scenery</option><option value="mountain">Mountains</option><option value="beach">Beaches</option><option value="coast">Coast</option><option value="lake">Lakes</option><option value="river">Rivers</option><option value="forest">Forests</option><option value="landscape">Landscapes</option><option value="port">Harbours</option><option value="village">Villages</option><option value="city">Cities</option>
   </select>
@@ -49,6 +50,16 @@
   </div>
 </dialog>
 
+<dialog id="picker" aria-labelledby="kTitle">
+  <div class="head"><h2 id="kTitle">Choose a place</h2><button id="closePicker" autofocus>Close</button></div>
+  <div id="pickMap"></div>
+  <div class="foot">
+    <p id="pickInfo" role="status"></p>
+    <select id="radius" aria-label="Distance from the pin"><option value="25">Within 25 km</option><option value="50">Within 50 km</option><option value="100">Within 100 km</option><option value="250">Within 250 km</option></select>
+    <button class="primary" id="usePin" disabled>Show webcams</button>
+  </div>
+</dialog>
+
 <dialog id="panel" aria-labelledby="pTitle">
   <div class="head"><h2 id="pTitle">Settings</h2><button id="closePanel" autofocus>Close</button></div>
   <h3>Keyboard shortcuts</h3>
@@ -70,6 +81,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=7860a6f6"></script>
+<script src="app.js?v=0dd8902c"></script>
 </body>
 </html>

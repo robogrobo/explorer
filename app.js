@@ -15,6 +15,7 @@ let saved = store.get('saved', []);           // webcam ids, newest first
 let cams = [], seen = new Set(), run = 0, busy = false, done = false, savedView = false, current = null;
 const totals = new Map();
 let where = store.get('where', { continent: '', country: '', region: '' });
+let nearest = true;       // Windy lists webcams around a pin by distance; Shuffle mixes them
 let geo = null, pages = null, jump = false;
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -38,20 +39,23 @@ async function sample() {
   if (!r.webcams.length && r.total) r = await api('/webcams', { ...q, offset: 0 });
   return r.webcams;
 }
-// A country or region is small enough to go through completely, in random page order.
-async function local() {
+// The part of a request that limits it to the chosen country, region or pin, and scenery.
+function areaQuery(w) {
   const cat = $('category').value;
-  const get = offset => api('/webcams', {
-    limit: 24, offset, include: INCLUDE,
-    ...(where.region ? { regions: where.region } : { countries: where.country }),
-    ...(cat ? { categories: cat } : { categories: [...SCENIC, 'village', 'port'].join(), categoryOperation: 'or' })
-  });
+  return {
+    ...(w.pin ? { nearby: `${w.pin.lat.toFixed(4)},${w.pin.lng.toFixed(4)},${w.pin.km}` } : w.region ? { regions: w.region } : { countries: w.country }),
+    ...(cat ? { categories: cat } : w.pin ? {} : { categories: [...SCENIC, 'village', 'port'].join(), categoryOperation: 'or' })
+  };
+}
+// A country, region or pin is small enough to go through completely, in random page order.
+async function local() {
+  const get = offset => api('/webcams', { limit: 24, offset, include: INCLUDE, ...areaQuery(where) });
   if (!pages) {
     const mine = run, first = await get(0);
     if (mine !== run) return [];
     pages = [];
     for (let o = 24; o < first.total && o <= MAX_OFFSET; o += 24) pages.push(o);
-    mix(pages);
+    if (where.pin && nearest) pages.reverse(); else mix(pages);   // taken from the end
     return first.webcams;
   }
   const o = pages[pages.length - 1], r = await get(o);
@@ -72,8 +76,9 @@ async function more() {
       done = true;
       const lost = saved.length - batch.length;
       say(!saved.length ? 'Nothing saved yet. Open a webcam and choose Save.' : lost ? `${lost} saved webcam(s) could not be loaded.` : '');
-    } else if (where.country) {
-      batch = mix(await local());
+    } else if (where.country || where.pin) {
+      batch = await local();
+      if (!where.pin || !nearest) mix(batch);
       if (mine !== run) return;
     } else {
       const got = await Promise.allSettled([sample(), sample(), sample()]);
@@ -86,7 +91,7 @@ async function more() {
     cams.push(...add); $('grid').append(...add.map(c => card(c, cams)));
     if (!savedView) {
       empty = add.length ? 0 : empty + 1;
-      done = where.country ? !pages.length : empty >= 4;
+      done = where.country || where.pin ? !pages.length : empty >= 4;
       say(!done ? '' : cams.length ? 'That is everything for this choice.' : 'No webcams found for this choice. Try other scenery or a wider area.');
     }
   } catch (e) {
@@ -119,13 +124,16 @@ async function loadGeo() {
   drawWhere();
 }
 function drawWhere() {
-  $('where').value = where.country ? 'n:' + where.country : where.continent;
+  $('pinOption')?.remove();
+  if (where.pin) { const o = new Option(`Map pin, ${where.pin.km} km`, 'pin'); o.id = 'pinOption'; $('where').options[0].after(o); }
+  $('openPicker').setAttribute('aria-pressed', !!where.pin);
+  $('where').value = where.pin ? 'pin' : where.country ? 'n:' + where.country : where.continent;
   const list = where.country && geo ? geo.regions.filter(x => x.code.startsWith(where.country + '.') || x.code === where.region) : [];
   $('region').replaceChildren(new Option('All regions', ''), ...list.map(x => new Option(x.name, x.code)));
   $('region').value = where.region;
   $('region').hidden = !list.length;
 }
-function setWhere(w) { where = { continent: '', country: '', region: '', ...w }; store.set('where', where); savedView = false; drawWhere(); }
+function setWhere(w) { where = { continent: '', country: '', region: '', pin: null, ...w }; store.set('where', where); savedView = false; nearest = true; drawWhere(); }
 function say(text, action, label = 'Try again') {
   $('status').textContent = text;
   if (action) { const b = document.createElement('button'); b.textContent = label; b.onclick = action; $('status').append(b); }
@@ -164,39 +172,95 @@ function play(kind, start = false) {
   for (const b of $('ranges').children) b.setAttribute('aria-pressed', b.dataset.kind === kind);
 }
 let mapOn = store.get('map', false);
-let mapView = null, mapPin = null, mapLoading = null;
 const MAPLIBRE = './vendor/maplibre-gl-6.23.1/';
-// The map software is only loaded once the map is switched on, and one map is reused for all webcams.
-function loadMap() {
-  return mapLoading ??= (async () => {
+let libLoading = null, mapView = null, mapPin = null;
+// The map software is only loaded once a map is needed.
+function loadLib() {
+  return libLoading ??= (async () => {
     const css = document.createElement('link');
     css.rel = 'stylesheet'; css.href = MAPLIBRE + 'maplibre-gl.css';
     document.head.append(css);
     const [lib] = await Promise.all([import(MAPLIBRE + 'maplibre-gl.js'), new Promise((ok, no) => { css.onload = ok; css.onerror = no; })]);
     lib.setWorkerUrl(new URL(MAPLIBRE + 'maplibre-gl-worker.js', location.href).href);
-    const box = document.createElement('div'); box.id = 'mapView';
-    $('map').replaceChildren(box);
-    mapView = new lib.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/bright', zoom: 5.5, keyboard: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
-    mapView.touchZoomRotate.disableRotation();
-    mapView.addControl(new lib.NavigationControl({ showCompass: false }));
-    mapPin = new lib.Marker({ color: '#d9480f' });
-  })();
+    return lib;
+  })().catch(e => { libLoading = null; throw e; });
+}
+function newMap(lib, holder, id, options) {
+  const box = document.createElement('div'); box.id = id;
+  holder.replaceChildren(box);
+  const m = new lib.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/bright', keyboard: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true }, ...options });
+  m.touchZoomRotate.disableRotation();
+  m.addControl(new lib.NavigationControl({ showCompass: false }));
+  return m;
+}
+function mapFailed(holder) {
+  const p = document.createElement('p'); p.textContent = 'The map could not be loaded.';
+  holder.replaceChildren(p);
 }
 async function drawMap() {
   $('toggleMap').setAttribute('aria-pressed', mapOn);
   $('map').hidden = !mapOn;
   if (!mapOn) return;
-  try { await loadMap(); } catch {
-    mapLoading = null;
-    const p = document.createElement('p'); p.textContent = 'The map could not be loaded.';
-    return $('map').replaceChildren(p);
-  }
+  try {
+    const lib = await loadLib();
+    mapView ??= newMap(lib, $('map'), 'mapView', { zoom: 5.5 });
+    mapPin ??= new lib.Marker({ color: '#d9480f' });
+  } catch { return mapFailed($('map')); }
   if (!current || !mapOn) return;
   const at = [current.cam.location.longitude, current.cam.location.latitude];
   mapView.resize();
   mapView.jumpTo({ center: at, zoom: 5.5 });
   mapPin.setLngLat(at).addTo(mapView);
 }
+// Choosing a place: tap the big map, then browse webcams around the pin.
+let pickMap = null, pickPin = null, picked = null, pickCount = 0;
+async function openPicker() {
+  $('picker').showModal();
+  picked = where.pin ? { ...where.pin } : picked;
+  if (picked) $('radius').value = picked.km; else $('pickInfo').textContent = 'Tap the map to set a pin.';
+  try {
+    const lib = await loadLib();
+    if (!pickMap) {
+      pickMap = newMap(lib, $('pickMap'), 'pickView', { center: [10, 30], zoom: 1.6 });
+      pickPin = new lib.Marker({ color: '#d9480f' });
+      pickMap.on('click', e => { const at = e.lngLat.wrap(); picked = { lat: at.lat, lng: at.lng, km: +$('radius').value }; drawPick(); });
+      pickMap.on('load', () => {
+        pickMap.addSource('area', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        pickMap.addLayer({ id: 'area', type: 'fill', source: 'area', paint: { 'fill-color': '#d9480f', 'fill-opacity': 0.15 } });
+        pickMap.addLayer({ id: 'area-line', type: 'line', source: 'area', paint: { 'line-color': '#d9480f', 'line-width': 2 } });
+        drawArea();
+      });
+      if (picked) pickMap.jumpTo({ center: picked, zoom: 6 });
+    }
+    pickMap.resize();
+  } catch { mapFailed($('pickMap')); }
+  drawPick();
+}
+function drawArea() {
+  const area = pickMap?.getSource('area');
+  if (!area || !picked) return;
+  const dy = picked.km / 111.2, dx = dy / Math.max(0.05, Math.cos(picked.lat * Math.PI / 180)), ring = [];
+  for (let i = 0; i <= 64; i++) { const a = i / 32 * Math.PI; ring.push([picked.lng + dx * Math.cos(a), Math.max(-89, Math.min(89, picked.lat + dy * Math.sin(a)))]); }
+  area.setData({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } });
+}
+async function drawPick() {
+  const n = ++pickCount;
+  $('usePin').disabled = !picked;
+  if (!picked) { $('pickInfo').textContent = 'Tap the map to set a pin.'; return; }
+  pickPin?.setLngLat(picked).addTo(pickMap);
+  drawArea();
+  $('pickInfo').textContent = 'Looking for webcams…';
+  let text = 'Tap somewhere else to move the pin.';
+  try {
+    const { total } = await api('/webcams', { ...areaQuery({ pin: picked }), limit: 1 });
+    text = total ? `Up to ${total} webcam${total === 1 ? '' : 's'} here. ${text}` : 'No webcams here. Move the pin or choose a longer distance.';
+  } catch {}
+  if (n === pickCount) $('pickInfo').textContent = text;
+}
+$('openPicker').onclick = openPicker;
+$('closePicker').onclick = () => $('picker').close();
+$('radius').onchange = () => { if (picked) { picked.km = +$('radius').value; drawPick(); } };
+$('usePin').onclick = () => { setWhere({ pin: { ...picked } }); $('picker').close(); restart(); };
 async function open(c, list) {
   current = { cam: c, list };
   clearNote();
@@ -252,7 +316,7 @@ addEventListener('popstate', () => {
   if (jump || savedView) { jump = false; restart(); } else check();
 });
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || $('panel').open) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || $('panel').open || $('picker').open) return;
   if (e.key === '?') return openPanel();
   if (!current) return;
   // The player is on another site, so it cannot be controlled directly, only loaded with autoplay on.
@@ -281,7 +345,7 @@ addEventListener('blur', () => setTimeout(() => {
 addEventListener('scroll', check, { passive: true });
 addEventListener('resize', check);
 
-$('shuffle').onclick = () => { savedView = false; restart(); };
+$('shuffle').onclick = () => { savedView = false; nearest = false; restart(); };
 $('showSaved').onclick = () => { savedView = !savedView; restart(); };
 $('category').value = store.get('category', '');
 $('category').onchange = () => { store.set('category', $('category').value); savedView = false; restart(); };
