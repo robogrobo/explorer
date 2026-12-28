@@ -88,7 +88,7 @@ dialog::backdrop{background:#000b}
     <div class="seg" id="ranges" role="group" aria-label="Webcam history"></div>
     <h2 id="dTitle"></h2><p id="dPlace"></p>
     <div class="row">
-      <a class="btn primary" id="apple" target="_blank" rel="noopener">Apple Maps</a>
+      <a class="btn primary" id="apple" target="_blank" rel="noopener" aria-keyshortcuts="M">Apple Maps (M)</a>
       <a class="btn primary" id="google" target="_blank" rel="noopener">Google Maps</a>
       <button id="goRegion"></button><button id="goCountry"></button>
       <button id="save"></button>
@@ -310,7 +310,16 @@ addEventListener('popstate', () => {
   $('detail').close(); $('stage').replaceChildren(); current = null;
   if (jump || savedView) { jump = false; restart(); } else check();
 });
-addEventListener('keydown', e => { if (current && e.key === 'ArrowLeft') step(-1); if (current && e.key === 'ArrowRight') step(1); });
+addEventListener('keydown', e => {
+  if (!current || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key.toLowerCase() === 'm' && !e.repeat) $('apple').click();
+});
+// Tapping the player moves the keyboard into Windy's frame, where shortcuts are lost. Take it back.
+addEventListener('blur', () => setTimeout(() => {
+  if (current && document.activeElement?.tagName === 'IFRAME') { document.activeElement.blur(); window.focus(); }
+}, 300));
 addEventListener('scroll', check, { passive: true });
 addEventListener('resize', check);
 
