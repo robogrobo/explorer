@@ -199,6 +199,7 @@ async function drawMap() {
 }
 async function open(c, list) {
   current = { cam: c, list };
+  clearNote();
   const { latitude: lat, longitude: lng } = c.location, d = $('detail');
   $('dTitle').textContent = c.title;
   $('dPlace').textContent = `${place(c)} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
@@ -230,10 +231,14 @@ async function open(c, list) {
 function step(n) { const { cam, list } = current, c = list[list.indexOf(cam) + n]; if (c) open(c, list); }
 function drawSave() { $('save').textContent = saved.includes(current.cam.webcamId) ? 'Remove from saved' : 'Save'; }
 
+let noteTimer;
+function clearNote() { $('note').textContent = ''; }
 $('save').onclick = () => {
   const id = current.cam.webcamId;
   saved = saved.includes(id) ? saved.filter(x => x !== id) : [id, ...saved];
   store.set('saved', saved); drawSave();
+  $('note').textContent = saved.includes(id) ? 'Saved' : 'Removed from saved';
+  clearTimeout(noteTimer); noteTimer = setTimeout(clearNote, 1800);
 };
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
@@ -255,6 +260,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') step(-1);
   if (e.key === 'ArrowRight') step(1);
   if (e.key.toLowerCase() === 'q' && !e.repeat) history.back();
+  if (e.key.toLowerCase() === 's' && !e.repeat) $('save').click();
   if (e.key.toLowerCase() === 'l' && !e.repeat) $('toggleMap').click();
   if (e.key.toLowerCase() === 'm' && !e.repeat) $('apple').click();
 });
