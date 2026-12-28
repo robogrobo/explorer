@@ -154,10 +154,12 @@ function card(c, list) {
   return b;
 }
 
-function play(kind) {
-  if (!windyUrl(current.cam.player?.[kind])) return $('stage').replaceChildren();
+function play(kind, start = false) {
+  const url = windyUrl(current.cam.player?.[kind]);
+  current.kind = kind;
+  if (!url) return $('stage').replaceChildren();
   const f = document.createElement('iframe');
-  f.src = windyUrl(current.cam.player[kind]); f.allowFullscreen = true; f.allow = 'fullscreen; autoplay'; f.title = 'Webcam history: ' + kind;
+  f.src = start ? url + (url.includes('?') ? '&' : '?') + 'autoplay=1' : url; f.allowFullscreen = true; f.allow = 'fullscreen; autoplay'; f.title = 'Webcam history: ' + kind;
   $('stage').replaceChildren(f);      // a new frame each time keeps browser Back clean
   for (const b of $('ranges').children) b.setAttribute('aria-pressed', b.dataset.kind === kind);
 }
@@ -167,7 +169,6 @@ async function open(c, list) {
   $('dTitle').textContent = c.title;
   $('dPlace').textContent = `${place(c)} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
   $('apple').href = 'https://maps.apple.com/?' + new URLSearchParams({ ll: `${lat},${lng}`, q: c.title, z: 12 });
-  $('google').href = 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: 1, query: `${lat},${lng}` });
   $('windy').href = windyUrl(c.urls?.detail) || 'https://www.windy.com/webcams/' + encodeURIComponent(c.webcamId);
   $('ranges').replaceChildren(...[['live','Live'],['day','Day'],['month','Month'],['year','Year'],['lifetime','All time']]
     .filter(([k]) => windyUrl(c.player?.[k])).map(([k, label]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.kind = k; b.onclick = () => play(k); return b; }));
@@ -204,16 +205,25 @@ $('next').onclick = () => step(1);
 $('close').onclick = () => history.back();
 $('detail').addEventListener('cancel', e => { e.preventDefault(); history.back(); });
 addEventListener('popstate', () => {
+  $('help').close();
   if (!$('detail').open) return;
   $('detail').close(); $('stage').replaceChildren(); current = null;
   if (jump || savedView) { jump = false; restart(); } else check();
 });
 addEventListener('keydown', e => {
-  if (!current || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || $('help').open || $('settings').open) return;
+  if (e.key === '?') return $('help').showModal();
+  if (!current) return;
+  // The player is on another site, so it cannot be controlled directly, only loaded with autoplay on.
+  if (e.key === ' ') { e.preventDefault(); if (!e.repeat && current.kind !== 'live') play(current.kind, true); }
   if (e.key === 'ArrowLeft') step(-1);
   if (e.key === 'ArrowRight') step(1);
   if (e.key.toLowerCase() === 'm' && !e.repeat) $('apple').click();
 });
+// Keeps Space from also pressing whichever button has the focus.
+addEventListener('keyup', e => { if (e.key === ' ' && current && !$('help').open) e.preventDefault(); });
+document.querySelectorAll('.help').forEach(b => b.onclick = () => $('help').showModal());
+$('closeHelp').onclick = () => $('help').close();
 // Tapping the player moves the keyboard into Windy's frame, where shortcuts are lost. Take it back.
 addEventListener('blur', () => setTimeout(() => {
   if (current && document.activeElement?.tagName === 'IFRAME') { document.activeElement.blur(); window.focus(); }
