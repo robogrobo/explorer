@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Only this site's own script and style may run; data may only go to Windy's API. OpenStreetMap is the mini map. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https://*.windy.com; frame-src https://*.windy.com https://www.openstreetmap.org; connect-src https://api.windy.com; base-uri 'none'; form-action 'none'">
+<!-- Only this site's own script and style may run; data may only go to Windy's API and the map server. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src https://*.windy.com data: blob:; frame-src https://*.windy.com; connect-src https://api.windy.com https://tiles.openfreemap.org; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Webcams">
 <meta name="theme-color" content="#14181a">
 <title>Webcam Explorer</title>
-<link rel="stylesheet" href="style.css?v=a767c307">
+<link rel="stylesheet" href="style.css?v=246ea01d">
 </head>
 <body>
 <header>
@@ -68,6 +68,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=28971a3e"></script>
+<script src="app.js?v=adc1fe4d"></script>
 </body>
 </html>

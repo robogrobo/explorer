@@ -164,20 +164,38 @@ function play(kind, start = false) {
   for (const b of $('ranges').children) b.setAttribute('aria-pressed', b.dataset.kind === kind);
 }
 let mapOn = store.get('map', false);
-function drawMap() {
+let mapView = null, mapPin = null, mapLoading = null;
+const MAPLIBRE = './vendor/maplibre-gl-6.23.1/';
+// The map software is only loaded once the map is switched on, and one map is reused for all webcams.
+function loadMap() {
+  return mapLoading ??= (async () => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = MAPLIBRE + 'maplibre-gl.css';
+    document.head.append(css);
+    const [lib] = await Promise.all([import(MAPLIBRE + 'maplibre-gl.js'), new Promise((ok, no) => { css.onload = ok; css.onerror = no; })]);
+    lib.setWorkerUrl(new URL(MAPLIBRE + 'maplibre-gl-worker.js', location.href).href);
+    const box = document.createElement('div'); box.id = 'mapView';
+    $('map').replaceChildren(box);
+    mapView = new lib.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/bright', zoom: 5.5, keyboard: false, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true } });
+    mapView.touchZoomRotate.disableRotation();
+    mapView.addControl(new lib.NavigationControl({ showCompass: false }));
+    mapPin = new lib.Marker({ color: '#d9480f' });
+  })();
+}
+async function drawMap() {
   $('toggleMap').setAttribute('aria-pressed', mapOn);
   $('map').hidden = !mapOn;
-  $('map').replaceChildren();
   if (!mapOn) return;
-  const { latitude: lat, longitude: lng } = current.cam.location;
-  const dy = 1.5, dx = dy * 1.4 / Math.max(0.2, Math.cos(lat * Math.PI / 180));   // roughly 330 km high
-  const f = document.createElement('iframe');
-  f.title = 'Map of the webcam location';
-  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups');
-  f.src = 'https://www.openstreetmap.org/export/embed.html?' + new URLSearchParams({
-    bbox: [lng - dx, Math.max(-85, lat - dy), lng + dx, Math.min(85, lat + dy)].map(n => n.toFixed(4)).join(), layer: 'mapnik', marker: `${lat},${lng}`
-  });
-  $('map').append(f);
+  try { await loadMap(); } catch {
+    mapLoading = null;
+    const p = document.createElement('p'); p.textContent = 'The map could not be loaded.';
+    return $('map').replaceChildren(p);
+  }
+  if (!current || !mapOn) return;
+  const at = [current.cam.location.longitude, current.cam.location.latitude];
+  mapView.resize();
+  mapView.jumpTo({ center: at, zoom: 5.5 });
+  mapPin.setLngLat(at).addTo(mapView);
 }
 async function open(c, list) {
   current = { cam: c, list };
@@ -225,7 +243,7 @@ $('detail').addEventListener('cancel', e => { e.preventDefault(); history.back()
 addEventListener('popstate', () => {
   $('panel').close();
   if (!$('detail').open) return;
-  $('detail').close(); $('stage').replaceChildren(); $('map').replaceChildren(); current = null;
+  $('detail').close(); $('stage').replaceChildren(); current = null;
   if (jump || savedView) { jump = false; restart(); } else check();
 });
 addEventListener('keydown', e => {
