@@ -104,7 +104,7 @@ function restart() {
   run++; busy = done = false; empty = 0; pages = null; cams = []; seen = new Set();
   $('grid').replaceChildren(); scrollTo(0, 0);
   $('showSaved').setAttribute('aria-pressed', savedView);
-  if (!key) return say('Add your free Windy API key to start.', () => $('openSettings').click(), 'Add key');
+  if (!key) return say('Add your free Windy API key to start.', () => { openPanel(); $('key').focus(); }, 'Add key');
   loadGeo();
   more();
 }
@@ -205,14 +205,14 @@ $('next').onclick = () => step(1);
 $('close').onclick = () => history.back();
 $('detail').addEventListener('cancel', e => { e.preventDefault(); history.back(); });
 addEventListener('popstate', () => {
-  $('help').close();
+  $('panel').close();
   if (!$('detail').open) return;
   $('detail').close(); $('stage').replaceChildren(); current = null;
   if (jump || savedView) { jump = false; restart(); } else check();
 });
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || $('help').open || $('settings').open) return;
-  if (e.key === '?') return $('help').showModal();
+  if (e.metaKey || e.ctrlKey || e.altKey || $('panel').open) return;
+  if (e.key === '?') return openPanel();
   if (!current) return;
   // The player is on another site, so it cannot be controlled directly, only loaded with autoplay on.
   if (e.key === ' ') { e.preventDefault(); if (!e.repeat && current.kind !== 'live') play(current.kind, true); }
@@ -221,9 +221,15 @@ addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'm' && !e.repeat) $('apple').click();
 });
 // Keeps Space from also pressing whichever button has the focus.
-addEventListener('keyup', e => { if (e.key === ' ' && current && !$('help').open) e.preventDefault(); });
-document.querySelectorAll('.help').forEach(b => b.onclick = () => $('help').showModal());
-$('closeHelp').onclick = () => $('help').close();
+addEventListener('keyup', e => { if (e.key === ' ' && current && !$('panel').open) e.preventDefault(); });
+function openPanel() { $('key').value = key; $('panel').showModal(); }
+document.querySelectorAll('.openPanel').forEach(b => b.onclick = openPanel);
+$('closePanel').onclick = () => $('panel').close();
+$('keyForm').onsubmit = e => {
+  e.preventDefault();
+  key = $('key').value.trim(); store.set('key', key);
+  $('panel').close(); restart();
+};
 // Tapping the player moves the keyboard into Windy's frame, where shortcuts are lost. Take it back.
 addEventListener('blur', () => setTimeout(() => {
   if (current && document.activeElement?.tagName === 'IFRAME') { document.activeElement.blur(); window.focus(); }
@@ -241,8 +247,6 @@ const times = document.querySelectorAll('[data-time]');
 const drawTime = () => times.forEach(b => b.setAttribute('aria-pressed', b.dataset.time === time));
 times.forEach(b => b.onclick = () => { time = b.dataset.time; store.set('time', time); drawTime(); document.querySelectorAll('.card').forEach(c => c.redraw()); });
 drawTime();
-$('openSettings').onclick = () => { $('key').value = key; $('settings').returnValue = ''; $('settings').showModal(); };
-$('settings').onclose = () => { if ($('settings').returnValue === 'ok') { key = $('key').value.trim(); store.set('key', key); restart(); } };
 
 drawWhere();
 restart();

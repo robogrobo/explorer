@@ -24,19 +24,17 @@
   <select id="category" aria-label="Scenery">
     <option value="">All scenery</option><option value="mountain">Mountains</option><option value="beach">Beaches</option><option value="coast">Coast</option><option value="lake">Lakes</option><option value="river">Rivers</option><option value="forest">Forests</option><option value="landscape">Landscapes</option><option value="port">Harbours</option><option value="village">Villages</option><option value="city">Cities</option>
   </select>
-  <span class="seg" role="group" aria-label="Image time">
-    <button data-time="daylight">Daylight</button><button data-time="current">Right now</button>
+  <span class="seg" role="group" aria-label="View">
+    <button class="icon" data-time="daylight" aria-label="Daylight images" title="Daylight images"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button><button class="icon" data-time="current" aria-label="Images from right now" title="Images from right now"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></button><button class="icon" id="showSaved" aria-pressed="false" aria-label="Saved webcams" title="Saved webcams"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11v17L12 16.2 6.5 20.5z"/></svg></button>
   </span>
   <span class="gap"></span>
-  <button id="showSaved" aria-pressed="false">Saved</button>
-  <button id="openSettings">API key</button>
-  <button class="help" aria-label="Keyboard shortcuts" aria-keyshortcuts="?">?</button>
+  <button class="icon openPanel" aria-label="Settings and shortcuts" title="Settings and shortcuts" aria-keyshortcuts="?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2L10.4 2.3L13.6 2.3L13.8 5.2L15.5 5.9L17.7 4.0L20.0 6.3L18.1 8.5L18.8 10.2L21.7 10.4L21.7 13.6L18.8 13.8L18.1 15.5L20.0 17.7L17.7 20.0L15.5 18.1L13.8 18.8L13.6 21.7L10.4 21.7L10.2 18.8L8.5 18.1L6.3 20.0L4.0 17.7L5.9 15.5L5.2 13.8L2.3 13.6L2.3 10.4L5.2 10.2L5.9 8.5L4.0 6.3L6.3 4.0L8.5 5.9z"/><circle cx="12" cy="12" r="3"/></svg></button>
 </header>
 <main><div id="grid"></div><div id="status" role="status"></div></main>
 <footer>Webcams provided by <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> &mdash; <a href="https://www.windy.com/webcams/add" target="_blank" rel="noopener">add a webcam</a></footer>
 
 <dialog id="detail" aria-labelledby="dTitle">
-  <div class="bar"><button id="close">Back</button><span class="gap"></span><button id="prev">Previous</button><button id="next">Next</button><button class="help" aria-label="Keyboard shortcuts" aria-keyshortcuts="?">?</button></div>
+  <div class="bar"><button id="close">Back</button><span class="gap"></span><button id="prev">Previous</button><button id="next">Next</button><button class="icon openPanel" aria-label="Settings and shortcuts" title="Settings and shortcuts" aria-keyshortcuts="?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2L10.4 2.3L13.6 2.3L13.8 5.2L15.5 5.9L17.7 4.0L20.0 6.3L18.1 8.5L18.8 10.2L21.7 10.4L21.7 13.6L18.8 13.8L18.1 15.5L20.0 17.7L17.7 20.0L15.5 18.1L13.8 18.8L13.6 21.7L10.4 21.7L10.2 18.8L8.5 18.1L6.3 20.0L4.0 17.7L5.9 15.5L5.2 13.8L2.3 13.6L2.3 10.4L5.2 10.2L5.9 8.5L4.0 6.3L6.3 4.0L8.5 5.9z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <div class="stage" id="stage"></div>
   <div class="info">
     <div class="seg" id="ranges" role="group" aria-label="Webcam history"></div>
@@ -51,26 +49,22 @@
   </div>
 </dialog>
 
-<dialog id="help" class="panel" aria-labelledby="hTitle">
-  <h2 id="hTitle">Keyboard shortcuts</h2>
+<dialog id="panel" aria-labelledby="pTitle">
+  <div class="head"><h2 id="pTitle">Settings</h2><button id="closePanel" autofocus>Close</button></div>
+  <h3>Keyboard shortcuts</h3>
   <p>With a webcam open:</p>
   <dl>
     <dt><kbd>Space</kbd></dt><dd>Play the history from the start</dd>
     <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Previous or next webcam</dd>
     <dt><kbd>M</kbd></dt><dd>Open in Apple Maps</dd>
     <dt><kbd>Esc</kbd></dt><dd>Back to the overview</dd>
-    <dt><kbd>?</kbd></dt><dd>Show this list (also in the overview)</dd>
+    <dt><kbd>?</kbd></dt><dd>Show this window (also in the overview)</dd>
   </dl>
   <p>To pause or continue, tap the image.</p>
-  <button class="primary" id="closeHelp">Close</button>
-</dialog>
-
-<dialog id="settings" class="panel">
-  <form method="dialog">
-    <h2>Windy API key</h2>
+  <form id="keyForm">
+    <h3><label for="key">Windy API key</label></h3>
     <p>Create a free Webcams key at <a href="https://api.windy.com/keys" target="_blank" rel="noopener">api.windy.com/keys</a>. It is stored only in this browser and sent only to Windy.</p>
-    <label>Key<input id="key" type="password" autocomplete="off" required></label>
-    <div class="row"><button class="primary" value="ok">Save key</button><button value="cancel" formnovalidate>Cancel</button></div>
+    <div class="keyRow"><input id="key" type="password" autocomplete="off" required><button class="primary">Save key</button></div>
   </form>
 </dialog>
 
