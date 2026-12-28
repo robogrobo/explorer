@@ -34,7 +34,7 @@
 <footer>Webcams provided by <a href="https://www.windy.com/" target="_blank" rel="noopener">windy.com</a> &mdash; <a href="https://www.windy.com/webcams/add" target="_blank" rel="noopener">add a webcam</a></footer>
 
 <dialog id="detail" aria-labelledby="dTitle">
-  <div class="bar"><button id="close">Back</button><span class="gap"></span><button id="prev">Previous</button><button id="next">Next</button><button class="icon" id="toggleMap" aria-label="Mini map" title="Mini map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-6.3 7-11.8a7 7 0 0 0-14 0c0 5.5 7 11.8 7 11.8z"/><circle cx="12" cy="9.7" r="2.5"/></svg></button><button class="icon openPanel" aria-label="Settings and shortcuts" title="Settings and shortcuts" aria-keyshortcuts="?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2L10.4 2.3L13.6 2.3L13.8 5.2L15.5 5.9L17.7 4.0L20.0 6.3L18.1 8.5L18.8 10.2L21.7 10.4L21.7 13.6L18.8 13.8L18.1 15.5L20.0 17.7L17.7 20.0L15.5 18.1L13.8 18.8L13.6 21.7L10.4 21.7L10.2 18.8L8.5 18.1L6.3 20.0L4.0 17.7L5.9 15.5L5.2 13.8L2.3 13.6L2.3 10.4L5.2 10.2L5.9 8.5L4.0 6.3L6.3 4.0L8.5 5.9z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <div class="bar"><button id="close">Back</button><span class="gap"></span><button id="prev">Previous</button><button id="next">Next</button><button class="icon" id="toggleMap" aria-keyshortcuts="L" aria-label="Mini map" title="Mini map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-6.3 7-11.8a7 7 0 0 0-14 0c0 5.5 7 11.8 7 11.8z"/><circle cx="12" cy="9.7" r="2.5"/></svg></button><button class="icon openPanel" aria-label="Settings and shortcuts" title="Settings and shortcuts" aria-keyshortcuts="?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.2 5.2L10.4 2.3L13.6 2.3L13.8 5.2L15.5 5.9L17.7 4.0L20.0 6.3L18.1 8.5L18.8 10.2L21.7 10.4L21.7 13.6L18.8 13.8L18.1 15.5L20.0 17.7L17.7 20.0L15.5 18.1L13.8 18.8L13.6 21.7L10.4 21.7L10.2 18.8L8.5 18.1L6.3 20.0L4.0 17.7L5.9 15.5L5.2 13.8L2.3 13.6L2.3 10.4L5.2 10.2L5.9 8.5L4.0 6.3L6.3 4.0L8.5 5.9z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <div class="viewer"><div class="stage" id="stage"></div><div id="map" hidden></div></div>
   <div class="info">
     <div class="seg" id="ranges" role="group" aria-label="Webcam history"></div>
@@ -56,6 +56,7 @@
   <dl>
     <dt><kbd>Space</kbd></dt><dd>Play the history from the start</dd>
     <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Previous or next webcam</dd>
+    <dt><kbd>L</kbd></dt><dd>Show or hide the mini map</dd>
     <dt><kbd>M</kbd></dt><dd>Open in Apple Maps</dd>
     <dt><kbd>Q</kbd></dt><dd>Back to the overview</dd>
     <dt><kbd>?</kbd></dt><dd>Show this window (also in the overview)</dd>
@@ -68,6 +69,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=adc1fe4d"></script>
+<script src="app.js?v=40544a4d"></script>
 </body>
 </html>

@@ -255,6 +255,7 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') step(-1);
   if (e.key === 'ArrowRight') step(1);
   if (e.key.toLowerCase() === 'q' && !e.repeat) history.back();
+  if (e.key.toLowerCase() === 'l' && !e.repeat) $('toggleMap').click();
   if (e.key.toLowerCase() === 'm' && !e.repeat) $('apple').click();
 });
 // Keeps Space from also pressing whichever button has the focus.
