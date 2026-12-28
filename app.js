@@ -157,12 +157,35 @@ function card(c, list) {
 function play(kind, start = false) {
   const url = windyUrl(current.cam.player?.[kind]);
   current.kind = kind;
+  hideStill();
   if (!url) return $('stage').replaceChildren();
   const f = document.createElement('iframe');
   f.src = start ? url + (url.includes('?') ? '&' : '?') + 'autoplay=1' : url; f.allowFullscreen = true; f.allow = 'fullscreen; autoplay'; f.title = 'Webcam history: ' + kind;
   $('stage').replaceChildren(f);      // a new frame each time keeps browser Back clean
   for (const b of $('ranges').children) b.setAttribute('aria-pressed', b.dataset.kind === kind);
 }
+// Height of the sun above the horizon in degrees, accurate to well under a degree.
+function sunHeight(lat, lng, ms = Date.now()) {
+  const r = Math.PI / 180, d = ms / 864e5 - 10957.5, g = (357.529 + 0.98560028 * d) * r;
+  const l = (280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = 23.439 * r;
+  const dec = Math.asin(Math.sin(e) * Math.sin(l)), ra = Math.atan2(Math.cos(e) * Math.sin(l), Math.cos(l));
+  const hour = (280.46062 + 360.98564737 * d + lng) * r - ra;
+  return Math.asin(Math.sin(lat * r) * Math.sin(dec) + Math.cos(lat * r) * Math.cos(dec) * Math.cos(hour)) / r;
+}
+// Windy's player always opens on the newest image. If daylight is chosen but it is dark there now,
+// show the daylight picture first and then play the month, whose images are taken around midday.
+function start(c) {
+  const month = time === 'daylight' && windyUrl(c.player?.month) && sunHeight(c.location.latitude, c.location.longitude) < 5;
+  play(month ? 'month' : 'day', month);
+  const url = month && windyUrl(c.images.daylight?.preview), frame = $('stage').firstChild;
+  if (!url || !frame) return;
+  const img = new Image(); img.alt = ''; img.src = url;
+  $('still').replaceChildren(img); $('still').hidden = false;
+  const reveal = () => { if ($('stage').firstChild === frame) hideStill(); };
+  frame.addEventListener('load', () => setTimeout(reveal, 2500));   // its first daylight image comes after 1.5 s
+  setTimeout(reveal, 10000);
+}
+function hideStill() { $('still').hidden = true; $('still').replaceChildren(); }
 let mapOn = store.get('map', false);
 function drawMap() {
   $('toggleMap').setAttribute('aria-pressed', mapOn);
@@ -188,7 +211,7 @@ async function open(c, list) {
   $('windy').href = windyUrl(c.urls?.detail) || 'https://www.windy.com/webcams/' + encodeURIComponent(c.webcamId);
   $('ranges').replaceChildren(...[['live','Live'],['day','Day'],['month','Month'],['year','Year'],['lifetime','All time']]
     .filter(([k]) => windyUrl(c.player?.[k])).map(([k, label]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.kind = k; b.onclick = () => play(k); return b; }));
-  play('day');
+  start(c);
   drawMap();
   const i = list.indexOf(c);
   $('prev').disabled = i < 1; $('next').disabled = i >= list.length - 1;
@@ -225,7 +248,7 @@ $('detail').addEventListener('cancel', e => { e.preventDefault(); history.back()
 addEventListener('popstate', () => {
   $('panel').close();
   if (!$('detail').open) return;
-  $('detail').close(); $('stage').replaceChildren(); $('map').replaceChildren(); current = null;
+  $('detail').close(); $('stage').replaceChildren(); $('map').replaceChildren(); hideStill(); current = null;
   if (jump || savedView) { jump = false; restart(); } else check();
 });
 addEventListener('keydown', e => {
