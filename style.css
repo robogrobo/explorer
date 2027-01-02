@@ -85,3 +85,5 @@ kbd{display:inline-block;min-width:28px;padding:1px 8px;border:1px solid var(--l
 /* Phones in portrait can switch between one and two images per row; wider screens always show more. */
 @media(min-width:600px){#twoUp{display:none}}
 @media(max-width:599px){.two #grid{--n:2}.two #near,.two #sights{grid-template-columns:repeat(2,minmax(0,1fr))}.two .cap{padding:24px 8px 6px}.two .cap b{font-size:14px}.two .cap span{font-size:12px}}
+/* Phones, upright or sideways: the toolbar scrolls away to leave room for the images. */
+@media(max-width:599px),(max-height:500px){header{position:static}}
