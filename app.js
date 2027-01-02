@@ -378,9 +378,9 @@ $('save').onclick = () => {
 };
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
-// Shares the webcam's public Windy page, which opens for anyone without a key.
+// Shares Windy's public player with the history that is showing; it opens for anyone without a key.
 $('share').onclick = async () => {
-  const url = $('windy').href;
+  const url = windyUrl(current.cam.player?.[current.kind]) || $('windy').href;
   try {
     if (navigator.share) return await navigator.share({ title: current.cam.title, url });
   } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; }   // closed, or already open
