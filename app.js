@@ -272,13 +272,15 @@ $('openPicker').onclick = openPicker;
 $('closePicker').onclick = () => $('picker').close();
 $('radius').onchange = () => { if (picked) { picked.km = +$('radius').value; drawPick(); } };
 $('usePin').onclick = () => { setWhere({ pin: { ...picked } }); $('picker').close(); restart(); };
+// Apple Maps picks its own close zoom for links with a pin. Only "frame" and "search" let us set the area (span, in degrees; 0.4 is about 45 km).
+const appleMaps = (path, q) => `https://maps.apple.com/${path}?` + Object.entries(q).map(([k, v]) => k + '=' + encodeURIComponent(v).replace(/%2C/g, ',')).join('&');
 async function open(c, list) {
   current = { cam: c, list };
   clearNote();
   const { latitude: lat, longitude: lng } = c.location, d = $('detail');
   $('dTitle').textContent = c.title;
   $('dPlace').textContent = `${place(c)} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
-  $('apple').href = 'https://maps.apple.com/?' + new URLSearchParams({ ll: `${lat},${lng}`, q: c.title, z: 12 });
+  $('apple').href = appleMaps('frame', { center: `${lat},${lng}`, span: '0.4,0.4' });
   $('windy').href = windyUrl(c.urls?.detail) || 'https://www.windy.com/webcams/' + encodeURIComponent(c.webcamId);
   $('ranges').replaceChildren(...[['live','Live'],['day','Day'],['month','Month'],['year','Year'],['lifetime','All time']]
     .filter(([k]) => windyUrl(c.player?.[k])).map(([k, label]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.kind = k; b.onclick = () => play(k); return b; }));
@@ -328,8 +330,7 @@ function outLink(text, href) {
 let ideasTimer, ideasWatch;
 function drawIdeas(c) {
   const at = { lat: c.location.latitude, lng: c.location.longitude }, near = `${at.lat},${at.lng}`;
-  const maps = q => 'https://maps.apple.com/?' + new URLSearchParams(q);
-  $('ideas').replaceChildren(...[['Sights', 'tourist attraction'], ['Hikes', 'hiking trail'], ['Places to stay', 'hotel'], ['Restaurants', 'restaurant']].map(([t, q]) => outLink(t, maps({ q, sll: near, z: 12 }))), outLink('Directions', maps({ daddr: near })));
+  $('ideas').replaceChildren(...[['Sights', 'tourist attraction'], ['Hikes', 'hiking trail'], ['Places to stay', 'hotel'], ['Restaurants', 'restaurant']].map(([t, q]) => outLink(t, appleMaps('search', { query: q, center: near, span: '0.3,0.3' }))), outLink('Directions', appleMaps('directions', { destination: near })));
   $('sights').replaceChildren(); $('sightsBox').hidden = true;
   // Wikipedia is only asked once this section has been on screen for a moment.
   clearTimeout(ideasTimer); ideasWatch?.disconnect();
