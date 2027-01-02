@@ -276,7 +276,7 @@ async function open(c, list) {
   current = { cam: c, list };
   clearNote();
   const { latitude: lat, longitude: lng } = c.location, d = $('detail');
-  $('dTitle').textContent = c.title;
+  $('dTitle').textContent = c.title; $('dTitle').classList.remove('full');
   $('apple').href = 'https://maps.apple.com/?' + new URLSearchParams({ ll: `${lat},${lng}`, q: c.title, z: 12 });
   const spot = outLink(`(${lat.toFixed(4)}, ${lng.toFixed(4)})`, $('apple').href);
   spot.className = 'spot'; spot.title = 'Open in Apple Maps';
@@ -393,6 +393,7 @@ $('detail').addEventListener('touchend', e => {
   const b = $(x < 0 ? 'next' : 'prev');
   if (b.disabled) showNote(x < 0 ? 'Last webcam' : 'First webcam'); else b.click();
 });
+$('dTitle').onclick = () => $('dTitle').classList.toggle('full');
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 // Shares the webcam's public Windy page, which opens for anyone without a key.

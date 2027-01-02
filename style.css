@@ -52,6 +52,9 @@ dialog::backdrop{background:#000b}
 #detail{touch-action:pan-y pinch-zoom}
 .info{padding:16px;max-width:1200px;margin:auto}
 .info h2{margin:16px 0 2px;font-size:26px;line-height:1.2;overflow-wrap:anywhere}
+/* Always two lines high, so the buttons stay in place from webcam to webcam. A tap shows the whole title. */
+#dTitle{min-height:2.4em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#dTitle.full{display:block;overflow:visible}
 .info p{margin:0 0 16px;color:var(--dim)}
 .spot{color:inherit;text-underline-offset:3px;padding:10px 0;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;gap:8px}
