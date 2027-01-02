@@ -14,8 +14,9 @@ button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:va
 header{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;padding:12px max(16px,env(safe-area-inset-left));padding-top:max(12px,env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line)}
 header .gap{flex:1}
 header select{max-width:220px}
-header>.openPanel{margin-left:auto}
-@media(min-width:700px){header{flex-wrap:nowrap}header>*{flex:none}header select{flex:0 1 auto;min-width:0;text-overflow:ellipsis}header .gap{flex:1 0 0}#category{flex-shrink:.4}}
+.group{display:flex;flex-wrap:wrap;gap:8px;min-width:0;max-width:100%}
+header .group:last-child{margin-left:auto}
+@media(min-width:700px){header{flex-wrap:nowrap}.group{display:contents}.group>*{flex:none}.group~.group>:first-child{margin-left:12px}.group>select{flex:0 1 auto;min-width:0;text-overflow:ellipsis}header .gap{flex:1 0 0}#category{flex-shrink:.4}}
 /* Windy's terms forbid enlarging images; free previews are about 400 px wide. */
 #grid{--n:1;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:4px;margin:4px auto;max-width:calc(var(--n)*404px - 4px)}
 @media(min-width:600px){#grid{--n:2}}@media(min-width:960px){#grid{--n:3}}@media(min-width:1300px){#grid{--n:4}}@media(min-width:1700px){#grid{--n:5}}@media(min-width:2100px){#grid{--n:6}}
@@ -84,12 +85,15 @@ kbd{display:inline-block;min-width:28px;padding:1px 8px;border:1px solid var(--l
 @media(min-width:700px) and (max-width:900px){header{gap:6px}header select{padding:0 8px}header .icon{width:40px}header #shuffle{padding:0 12px}}
 /* Phones in portrait can switch between one and two images per row; wider screens always show more. */
 @media(min-width:600px){#twoUp{display:none}}
+@media(max-width:599px){header .gap{display:none}header .group,header .group:last-child{flex:1 0 100%;flex-wrap:wrap;margin:0}.group select{flex:1 1 0;min-width:0;max-width:none;text-overflow:ellipsis}header:not(.compact) #region{flex-basis:100%;order:1}header .group:last-child{justify-content:flex-end}}
 @media(max-width:599px){.two #grid{--n:2}.two #near,.two #sights{grid-template-columns:repeat(2,minmax(0,1fr))}.two .cap{padding:24px 8px 6px}.two .cap b{font-size:14px}.two .cap span{font-size:12px}.two button.card .cap b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* Phones, upright or sideways: once you scroll, the toolbar becomes one slim row that swipes sideways. */
 @media(max-width:599px),(max-height:500px){
 header.compact{flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px}
 header.compact::-webkit-scrollbar{display:none}
-header.compact>*{flex:none}
+header.compact .group{display:contents}
+header.compact .group>*{flex:none}
+header.compact .group~.group>:first-child{margin-left:10px}
 header.compact button,header.compact select{min-height:40px;padding:0 10px}
 header.compact select{max-width:130px;text-overflow:ellipsis}
 header.compact .icon{width:42px;padding:0}
