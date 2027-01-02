@@ -91,7 +91,7 @@ async function more() {
       batch = mix(ok.flatMap(r => r.value));
     }
     const add = batch.filter(c => (savedView || (c.status !== 'inactive' && !c.categories?.some(x => DULL.includes(x.id)))) && c.images && c.location && !seen.has(c.webcamId) && seen.add(c.webcamId));
-    if (savedView) add.sort((a, b) => !a.location.country - !b.location.country || (a.location.country || '').localeCompare(b.location.country || ''));   // newest first within a country
+    if (savedView) add.sort((a, b) => !a.location.country - !b.location.country || (a.location.country || '').localeCompare(b.location.country || '') || a.title.localeCompare(b.title, undefined, { numeric: true }));   // by country, then name
     cams.push(...add);
     let group;
     for (const c of add) {
