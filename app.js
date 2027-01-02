@@ -414,6 +414,10 @@ addEventListener('resize', check);
 $('shuffle').onclick = () => { savedView = ''; nearest = false; restart(); };
 $('showSaved').onclick = () => { savedView = savedView === 'saved' ? '' : 'saved'; restart(); };
 $('showDest').onclick = () => { savedView = savedView === 'dest' ? '' : 'dest'; restart(); };
+let two = store.get('two', false);          // phones in portrait: two images per row instead of one
+const drawTwo = () => { document.body.classList.toggle('two', two); $('twoUp').setAttribute('aria-pressed', two); };
+$('twoUp').onclick = () => { two = !two; store.set('two', two); drawTwo(); check(); };
+drawTwo();
 $('category').value = store.get('category', '');
 $('category').onchange = () => { store.set('category', $('category').value); savedView = ''; restart(); };
 $('where').onchange = () => { const v = $('where').value; setWhere(v.startsWith('n:') ? { country: v.slice(2) } : { continent: v }); restart(); };
