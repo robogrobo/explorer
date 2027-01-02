@@ -280,9 +280,6 @@ async function open(c, list) {
   $('dPlace').textContent = `${place(c)} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
   $('apple').href = 'https://maps.apple.com/?' + new URLSearchParams({ ll: `${lat},${lng}`, q: c.title, z: 12 });
   $('windy').href = windyUrl(c.urls?.detail) || 'https://www.windy.com/webcams/' + encodeURIComponent(c.webcamId);
-  // Free keys only get 400 px images, so zooming uses Windy's player, which starts on the newest image.
-  const big = windyUrl(c.player?.day) || windyUrl(c.player?.month);
-  $('zoom').hidden = !big; $('zoom').href = big || '#';
   $('ranges').replaceChildren(...[['live','Live'],['day','Day'],['month','Month'],['year','Year'],['lifetime','All time']]
     .filter(([k]) => windyUrl(c.player?.[k])).map(([k, label]) => { const b = document.createElement('button'); b.textContent = label; b.dataset.kind = k; b.onclick = () => play(k); return b; }));
   play('day');
