@@ -78,7 +78,7 @@ async function more() {
       done = true;
       const lost = ids.filter(id => !batch.some(c => c.webcamId === id));
       if (savedView === 'dest') say(!ids.length ? 'No destinations yet. Open a webcam and choose "Add to my destinations".' : lost.length ? 'No webcam available any more for: ' + dests.filter(d => lost.includes(d.id)).map(d => d.name).join('; ') : '');
-      else say(!ids.length ? 'Nothing saved yet. Open a webcam and choose Save.' : lost.length ? `${lost.length} saved webcam(s) could not be loaded.` : '');
+      else say(!ids.length ? 'Nothing saved yet. Open a webcam and tap the bookmark.' : lost.length ? `${lost.length} saved webcam(s) could not be loaded.` : '');
     } else if (where.country || where.pin) {
       batch = await local();
       if (!where.pin || !nearest) mix(batch);
@@ -359,7 +359,7 @@ function drawIdeas(c) {
   });
   ideasWatch.observe($('ideas'));
 }
-function drawSave() { $('save').textContent = saved.includes(current.cam.webcamId) ? 'Remove from saved' : 'Save'; }
+function drawSave() { $('save').setAttribute('aria-pressed', saved.includes(current.cam.webcamId)); }
 
 let noteTimer;
 function clearNote() { $('note').textContent = ''; }

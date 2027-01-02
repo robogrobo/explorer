@@ -84,8 +84,8 @@ button:disabled{opacity:.45;cursor:default}
 kbd{display:inline-block;min-width:28px;padding:1px 8px;border:1px solid var(--line);border-radius:5px;background:var(--raise);font:inherit;text-align:center}
 .icon{width:48px;padding:0}
 .icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#showSaved[aria-pressed=true],#showDest[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#22180b}
-#showSaved[aria-pressed=true] path,#showDest[aria-pressed=true] path{fill:currentColor}
+#save[aria-pressed=true],#showSaved[aria-pressed=true],#showDest[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#22180b}
+#save[aria-pressed=true] path,#showSaved[aria-pressed=true] path,#showDest[aria-pressed=true] path{fill:currentColor}
 @media(min-width:700px) and (max-width:900px){header{gap:6px}header select{padding:0 26px 0 8px;background-position:right 8px center}header .icon{width:40px}header #shuffle{padding:0 12px}}
 /* Phones in portrait can switch between one and two images per row; wider screens always show more. */
 @media(min-width:600px){#twoUp{display:none}}
