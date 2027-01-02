@@ -377,36 +377,19 @@ $('save').onclick = () => {
   showNote(saved.includes(id) ? 'Saved' : 'Removed from saved');
 };
 // Swipe sideways for the next or previous webcam. Not on the picture or mini map, from the screen edges (Safari's own back gesture) or while zoomed in.
-// The text follows the finger; at the first or last webcam it only gives a little and springs back.
 let touch = null;
-const info = document.querySelector('.info'), calm = matchMedia('(prefers-reduced-motion: reduce)');
-function slide(x, smooth) {
-  info.style.transition = smooth && !calm.matches ? 'transform .28s cubic-bezier(.2,.8,.3,1)' : 'none';
-  info.style.transform = x && !calm.matches ? `translateX(${x}px)` : '';
-}
 $('detail').addEventListener('touchstart', e => {
   const t = e.touches[0];
   touch = e.touches.length === 1 && !e.target.closest('.viewer') && t.clientX > 24 && t.clientX < innerWidth - 24 && !(window.visualViewport?.scale > 1.05) ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null;
 }, { passive: true });
-$('detail').addEventListener('touchmove', e => {
-  if (!touch) return;
-  const x = e.touches[0].clientX - touch.x, y = e.touches[0].clientY - touch.y;
-  if (!touch.side && (Math.abs(x) < 10 || Math.abs(x) < 2 * Math.abs(y))) return;
-  touch.side = true;
-  slide($(x < 0 ? 'next' : 'prev').disabled ? Math.sign(x) * 60 * (1 - Math.exp(-Math.abs(x) / 150)) : x);
-}, { passive: true });
-$('detail').addEventListener('touchcancel', () => { touch = null; slide(0, true); });
+$('detail').addEventListener('touchcancel', () => { touch = null; });
 $('detail').addEventListener('touchend', e => {
   if (!touch) return;
   const t = e.changedTouches[0], x = t.clientX - touch.x, y = t.clientY - touch.y, quick = e.timeStamp - touch.at < 800;
   touch = null;
+  if (!quick || Math.abs(x) < 60 || Math.abs(x) < 2 * Math.abs(y)) return;
   const b = $(x < 0 ? 'next' : 'prev');
-  if (quick && Math.abs(x) >= 60 && Math.abs(x) >= 2 * Math.abs(y) && !b.disabled) {
-    b.click();
-    slide(-Math.sign(x) * 120);       // the next webcam's text comes in from the other side
-    info.offsetWidth;
-  }
-  slide(0, true);
+  if (b.disabled) showNote(x < 0 ? 'Last webcam' : 'First webcam'); else b.click();
 });
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
