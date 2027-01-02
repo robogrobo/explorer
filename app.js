@@ -408,6 +408,28 @@ $('keyForm').onsubmit = e => {
 addEventListener('blur', () => setTimeout(() => {
   if (current && document.activeElement?.tagName === 'IFRAME') { document.activeElement.blur(); window.focus(); }
 }, 300));
+// On phones the toolbar shrinks to one row while scrolling. The page keeps the full toolbar's space, so nothing jumps.
+const head = document.querySelector('header');
+let spare = 0;
+function shrink() {
+  const on = spare > 0 && scrollY >= spare;
+  if (on === head.classList.contains('compact')) return;
+  head.classList.toggle('compact', on);
+  head.style.top = on ? '0' : -spare + 'px';
+  document.querySelector('main').style.paddingTop = on ? spare + 'px' : '';
+}
+function measureHead() {
+  const left = head.scrollLeft;
+  document.querySelector('main').style.paddingTop = '';
+  head.classList.remove('compact'); const full = head.offsetHeight;
+  head.classList.add('compact'); spare = full - head.offsetHeight;
+  head.classList.remove('compact'); head.style.top = -spare + 'px';
+  shrink(); head.scrollLeft = left;
+}
+new MutationObserver(measureHead).observe($('region'), { attributes: true, attributeFilter: ['hidden'] });
+addEventListener('resize', measureHead);
+addEventListener('scroll', shrink, { passive: true });
+measureHead();
 addEventListener('scroll', check, { passive: true });
 addEventListener('resize', check);
 
