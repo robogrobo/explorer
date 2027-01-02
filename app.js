@@ -378,6 +378,14 @@ $('save').onclick = () => {
 };
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
+// Shares the webcam's public Windy page, which opens for anyone without a key.
+$('share').onclick = async () => {
+  const url = $('windy').href;
+  try {
+    if (navigator.share) return await navigator.share({ title: current.cam.title, url });
+  } catch (e) { if (e.name === 'AbortError' || e.name === 'InvalidStateError') return; }   // closed, or already open
+  try { await navigator.clipboard.writeText(url); showNote('Link copied'); } catch { showNote('Could not share the link'); }
+};
 $('toggleMap').onclick = () => { mapOn = !mapOn; store.set('map', mapOn); drawMap(); };
 $('close').onclick = () => history.back();
 $('detail').addEventListener('cancel', e => { e.preventDefault(); history.back(); });
