@@ -376,6 +376,21 @@ $('save').onclick = () => {
   store.set('saved', saved); drawSave();
   showNote(saved.includes(id) ? 'Saved' : 'Removed from saved');
 };
+// Swipe sideways for the next or previous webcam. Not on the picture or mini map, from the screen edges (Safari's own back gesture) or while zoomed in.
+let touch = null;
+$('detail').addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  touch = e.touches.length === 1 && !e.target.closest('.viewer') && t.clientX > 24 && t.clientX < innerWidth - 24 && !(window.visualViewport?.scale > 1.05) ? { x: t.clientX, y: t.clientY, at: e.timeStamp } : null;
+}, { passive: true });
+$('detail').addEventListener('touchcancel', () => { touch = null; });
+$('detail').addEventListener('touchend', e => {
+  if (!touch) return;
+  const t = e.changedTouches[0], x = t.clientX - touch.x, y = t.clientY - touch.y, quick = e.timeStamp - touch.at < 800;
+  touch = null;
+  if (!quick || Math.abs(x) < 60 || Math.abs(x) < 2 * Math.abs(y)) return;
+  const b = $(x < 0 ? 'next' : 'prev');
+  if (b.disabled) showNote(x < 0 ? 'This is the last webcam' : 'This is the first webcam'); else b.click();
+});
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 // Shares the webcam's public Windy page, which opens for anyone without a key.
