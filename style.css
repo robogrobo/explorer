@@ -53,6 +53,7 @@ dialog::backdrop{background:#000b}
 .info h2{margin:16px 0 2px;font-size:26px;line-height:1.2;overflow-wrap:anywhere}
 .info p{margin:0 0 16px;color:var(--dim)}
 .row{display:flex;flex-wrap:wrap;gap:8px}
+.icons{display:flex;gap:8px}
 .info h3{margin:32px 0 10px;font-size:18px}
 #near,#sights{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:4px}
 #near .card{max-width:400px}
