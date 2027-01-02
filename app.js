@@ -91,7 +91,14 @@ async function more() {
       batch = mix(ok.flatMap(r => r.value));
     }
     const add = batch.filter(c => (savedView || (c.status !== 'inactive' && !c.categories?.some(x => DULL.includes(x.id)))) && c.images && c.location && !seen.has(c.webcamId) && seen.add(c.webcamId));
-    cams.push(...add); $('grid').append(...add.map(c => card(c, cams)));
+    if (savedView) add.sort((a, b) => !a.location.country - !b.location.country || (a.location.country || '').localeCompare(b.location.country || ''));   // newest first within a country
+    cams.push(...add);
+    let group;
+    for (const c of add) {
+      const name = c.location.country || 'Other places';
+      if (savedView && name !== group) { const h = document.createElement('h2'); h.textContent = group = name; $('grid').append(h); }
+      $('grid').append(card(c, cams));
+    }
     if (!savedView) {
       empty = add.length ? 0 : empty + 1;
       done = where.country || where.pin ? !pages.length : empty >= 4;
