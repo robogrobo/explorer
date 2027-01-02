@@ -4,6 +4,8 @@
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 button,select,input{font:inherit;color:inherit}
 button,select,.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--raise);cursor:pointer;color:var(--text);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+/* Safari sizes its own menus differently, so draw them ourselves. */
+select{-webkit-appearance:none;appearance:none;height:44px;justify-content:flex-start;text-overflow:ellipsis;padding-right:34px;background:var(--raise) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23eef1ef' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E") no-repeat right 12px center/12px}
 button[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .primary{background:var(--accent);border-color:var(--accent);color:#22180b;font-weight:600}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -82,7 +84,7 @@ kbd{display:inline-block;min-width:28px;padding:1px 8px;border:1px solid var(--l
 .icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #showSaved[aria-pressed=true],#showDest[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#22180b}
 #showSaved[aria-pressed=true] path,#showDest[aria-pressed=true] path{fill:currentColor}
-@media(min-width:700px) and (max-width:900px){header{gap:6px}header select{padding:0 8px}header .icon{width:40px}header #shuffle{padding:0 12px}}
+@media(min-width:700px) and (max-width:900px){header{gap:6px}header select{padding:0 26px 0 8px;background-position:right 8px center}header .icon{width:40px}header #shuffle{padding:0 12px}}
 /* Phones in portrait can switch between one and two images per row; wider screens always show more. */
 @media(min-width:600px){#twoUp{display:none}}
 @media(max-width:599px){header .gap{display:none}header .group,header .group:last-child{flex:1 0 100%;flex-wrap:wrap;margin:0}.group select{flex:1 1 0;min-width:0;max-width:none;text-overflow:ellipsis}header:not(.compact) #region{flex-basis:100%;order:1}header .group:last-child{justify-content:flex-end}}
@@ -95,7 +97,7 @@ header.compact .group{display:contents}
 header.compact .group>*{flex:none}
 header.compact .group~.group>:first-child{margin-left:10px}
 header.compact button,header.compact select{min-height:40px;padding:0 10px}
-header.compact select{max-width:130px;text-overflow:ellipsis}
+header.compact select{height:40px;padding-right:28px;background-position:right 9px center;max-width:130px;text-overflow:ellipsis}
 header.compact .icon{width:42px;padding:0}
 header.compact .gap{display:none}
 }
